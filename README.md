@@ -1,81 +1,78 @@
-# 🏦 API Desafio Itaú
+# desafioItau
 
-Aplicação **backend** desenvolvida em **Java + Spring Boot** para processar **transações financeiras em memória** e gerar estatísticas com base nas transações dos últimos 60 segundos, conforme o desafio proposto pelo **Itaú**.
+API REST em Java e Spring Boot do desafio de estatísticas de transações. Ela guarda as transações em memória e calcula, sob demanda, as estatísticas das transações dos últimos 60 segundos.
 
-## 🧱 Tecnologias Utilizadas
+## Stack
 
-* Java 17
-* Spring Boot
-* Lombok
-* Maven
-* Spring DevTools
+- Java 21
+- Spring Boot 3.5.7 (Web)
+- Lombok
+- Maven (wrapper incluído)
+- JUnit 5 e MockMvc (`spring-boot-starter-test`)
 
-## 📁 Estrutura do Projeto
+## Estrutura
+
+O projeto Maven fica na pasta `transacoes/`.
 
 ```
-Desafio-Itau-API/
-├── src/
-│   ├── main/java/com/itau/transacoes/
-│   │   ├── controller/              # Endpoints principais da API
-│   │   ├── business/                # Regras de negócio
-│   │   ├── dto/                     # Objetos de transferência de dados
-│   │   ├── exceptions/              # Tratamento de exceções personalizadas
-│   │   └── infrastructure/entities/ # Entidades do domínio
-│   └── resources/
-│       └── application.properties
+transacoes/
 ├── pom.xml
-└── TransacoesApplication.java
+└── src/
+    ├── main/java/com/itau/transacoes/
+    │   ├── TransacoesApplication.java
+    │   ├── controller/               # TransacaoController
+    │   ├── service/                  # TransacaoService (armazenamento e validação), EstatisticaService (cálculo)
+    │   ├── dto/                      # TransacaoDTO, EstatisticaDTO
+    │   ├── exceptions/               # exceções de validação e GlobalExceptionHandler
+    │   └── infrastructure/entities/  # Transacao
+    └── test/java/com/itau/transacoes/
+        ├── TransacaoApiIntegrationTest.java
+        └── TransacoesApplicationTests.java
 ```
-## 🚀 Funcionalidades
 
-* Registro de **transações** com valor e data/hora
-* Cálculo das **estatísticas** (soma, média, mínimo, máximo e quantidade) das transações dos últimos 60 segundos
-* Remoção de todas as transações em memória
-* Tratamento de erros conforme o desafio (201, 400, 422, etc)
-* Processamento **100% em memória**, sem uso de banco de dados
+## Como rodar
 
-## ⚙️ Execução do Projeto
-
-### 🔹 Ambiente de Desenvolvimento
+Requisito: JDK 21.
 
 ```bash
-mvn clean install
-mvn spring-boot:run
+cd transacoes
+./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-A API será iniciada em:
-
-```
-http://localhost:8080/
-```
-
-### 🔹 Build de Produção
+A API sobe em `http://localhost:8080`. Para os testes:
 
 ```bash
-mvn clean package
+cd transacoes
+./mvnw test
 ```
 
-O arquivo final será gerado na pasta `target/` como:
+## Endpoints
 
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/transacao` | Registra uma transação |
+| `GET` | `/estatistica` | Estatísticas das transações dos últimos 60 segundos |
+| `DELETE` | `/transacao` | Apaga todas as transações em memória |
+
+Corpo do `POST /transacao`:
+
+```json
+{ "valor": 123.45, "dataHora": "2026-05-18T10:15:30.000-03:00" }
 ```
-Desafio-Itau-API.jar
-```
 
-## 🌐 Estrutura de Endpoints
+Respostas do `POST /transacao`, sempre sem corpo:
 
-| Método   | Endpoint                 | Descrição                               |
-| -------- | ------------------------ | --------------------------------------- |
-| `POST`   | `/transacao`             | Registra uma nova transação             |
-| `GET`    | `/transacao/estatistica` | Retorna as estatísticas das últimas 60s |
-| `DELETE` | `/transacao`             | Remove todas as transações em memória   |
+- `201`: transação registrada.
+- `422`: `valor` ausente ou negativo, `dataHora` ausente ou no futuro.
+- `400`: JSON malformado, data em formato inválido ou `valor` que não é número.
 
-> **Obs:** As transações são mantidas em memória durante a execução. Ao reiniciar a aplicação, todos os dados são perdidos.
+`GET /estatistica` devolve `sum`, `avg`, `max`, `min` e `count`. Sem transações na janela, todos os campos voltam zerados. `DELETE /transacao` responde `200`.
 
-## 🧠 Conceito
+## Observações
 
-A **API Desafio Itaú** foi projetada para operar totalmente **em memória**, simulando um fluxo real de transações financeiras.
-Seu objetivo é validar o entendimento de **boas práticas REST**, **tratamento de exceções**, e **separação de responsabilidades** entre camadas de negócio, controle e dados.
+- O armazenamento é uma lista em memória (`CopyOnWriteArrayList`). Reiniciar a aplicação apaga tudo.
+- Não há banco de dados nem autenticação.
 
-## 📄 Licença
+## Licença
 
-MIT License
+MIT. Veja [LICENSE](LICENSE).
